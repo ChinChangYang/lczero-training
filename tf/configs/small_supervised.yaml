@@ -1,0 +1,58 @@
+%YAML 1.2
+---
+# Small network configuration for supervised training from PGN games
+# This is a lightweight network suitable for quick experimentation
+
+name: 'supervised-32x4'              # 32 filters, 4 residual blocks
+gpu: 0                                # GPU id (use 'all' for multi-GPU)
+
+dataset:
+  num_chunks: 100000                  # Max chunks to use
+  train_ratio: 0.90                   # 90% train, 10% test
+  # Path to training data chunks (update this to your data location)
+  input_train: './training_data/*.gz'
+  input_test: './training_data/*.gz'
+  # For single directory with all data:
+  # input: './training_data/*.gz'
+
+training:
+    batch_size: 512                   # Smaller batch for limited data
+    test_steps: 500                   # Evaluate every 500 steps
+    train_avg_report_steps: 100       # Report every 100 steps
+    total_steps: 20000                # Shorter training for quick experiments
+    warmup_steps: 100                 # LR warmup steps
+    shuffle_size: 65536               # Smaller shuffle buffer
+    lr_values:                        # Learning rate schedule
+        - 0.01                        # Start with lower LR for supervised
+        - 0.001
+        - 0.0001
+    lr_boundaries:                    # Step boundaries for LR changes
+        - 15000
+        - 18000
+    policy_loss_weight: 1.0
+    value_loss_weight: 1.0
+    moves_left_loss_weight: 0.5       # Lower weight for moves left
+    path: './networks'                # Where to save trained networks
+
+model:
+  # Small network architecture
+  filters: 32                         # Number of convolutional filters
+  residual_blocks: 4                  # Number of residual blocks
+
+  # Squeeze-Excitation
+  se_ratio: 4                         # SE reduction ratio
+
+  # Input format
+  input_type: 'classic'               # Classical 112-plane input
+
+  # Policy head - using classical (simpler) for small network
+  policy: 'classical'                 # Options: classical, convolution, attention
+
+  # Value head
+  value: 'wdl'                        # Win/Draw/Loss head
+  value_embedding_size: 16            # Smaller embedding for small net
+
+  # Moves left head
+  moves_left: 'v1'
+  moves_left_embedding_size: 8
+...
